@@ -212,6 +212,7 @@ footer .logo{color:var(--cream)}
         <li><a href="#system">Автоматизація</a></li>
         <li><a href="#proof">Досвід</a></li>
         <li><a href="#team">Команда</a></li>
+        <li><a href="#order">Рахунок</a></li>
         <li><a href="#faq">Питання</a></li>
       </ul>
     </nav>
@@ -434,6 +435,31 @@ footer .logo{color:var(--cream)}
     </div>
   </section>
 
+
+  <section id="order" style="background:var(--sand)">
+    <div class="wrap">
+      <p class="eyebrow">Рахунок онлайн</p>
+      <h2>Замовити послугу й отримати рахунок</h2>
+      <p class="lead" style="margin-top:12px">Оберіть послугу з прайсу — рахунок у PDF прийде на ваш email. Для послуг з позначкою «від» ми спершу уточнимо обсяг і надішлемо рахунок після перевірки.</p>
+      <form class="lead-form" id="orderForm" novalidate style="margin:32px 0 0;max-width:820px">
+        <div class="f-grid">
+          <label class="f-field f-wide"><span>Послуга *</span><select name="code" required><option value="">Оберіть послугу</option><option value="C1">Повторна консультація (60 хв) — 1 000 грн</option><option value="C2">Протокол, рішення, зміна керівника — 1 500 грн</option><option value="C3">Фінансовий звіт донору (разово) — від 5 000 грн</option><option value="C4">Заявка на державний грант («єРобота», «Власна справа») — від 8 000 грн</option><option value="C5">Відкриття ГО або фонду під ключ — від 4 000 грн</option><option value="C6">Нова редакція статуту з реєстрацією — від 6 000 грн</option><option value="C7">Фінансовий супровід проєкту (1 місяць) — від 12 000 грн</option><option value="C8">Заявка під ключ для ГО/БФ — від 15 000 грн</option><option value="C9">Підготовка до аудиту донора — від 15 000 грн</option><option value="C10">Автоматизація грантового процесу — від 8 000 грн</option></select></label>
+          <label class="f-field"><span>Кількість</span><input name="qty" type="number" min="1" max="12" value="1"></label>
+          <label class="f-field"><span>Ім'я *</span><input name="name" type="text" autocomplete="name" required></label>
+          <label class="f-field"><span>Email для рахунку *</span><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+          <label class="f-field"><span>Телефон *</span><input name="phone" type="tel" autocomplete="tel" required placeholder="+38 0__ ___ __ __"></label>
+          <label class="f-field"><span>Організація / ФОП</span><input name="org" type="text" placeholder="Назва для рахунку"></label>
+          <label class="f-field"><span>ЄДРПОУ / ІПН</span><input name="taxid" type="text" inputmode="numeric"></label>
+        </div>
+        <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="f-consent"><input name="consent" type="checkbox" required> <span>Погоджуюся на обробку даних для виставлення рахунку</span></label>
+        <button class="btn btn-dark f-submit" type="submit">Отримати рахунок</button>
+        <p class="f-status" id="orderStatus" role="status" aria-live="polite"></p>
+        <p style="margin:8px 0 0;font-size:13px;color:var(--grey)">Лист може потрапити в «Спам» — перевірте цю папку, якщо рахунку немає за кілька хвилин.</p>
+      </form>
+    </div>
+  </section>
+
   <section class="contact on-dark" id="contact">
     <div class="wrap">
       <p class="eyebrow">Консультація</p>
@@ -516,6 +542,29 @@ const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzLM1u8o-nUGnoYHG
     try{
       await fetch(FORM_ENDPOINT,{method:'POST',mode:'no-cors',body:data});
       form.reset();show('Дякуємо! Заявку отримали — передзвонимо протягом робочого дня.','ok');
+    }catch(err){show('Не вдалося надіслати. Зателефонуйте нам, будь ласка.','err');}
+    finally{btn.disabled=false;}
+  });
+})();
+</script>
+<script>
+(function(){
+  const form=document.getElementById('orderForm'), st=document.getElementById('orderStatus'), btn=form.querySelector('.f-submit');
+  function show(m,c){st.textContent=m;st.className='f-status '+(c||'');}
+  form.addEventListener('submit',async function(e){
+    e.preventDefault(); if(form.website.value) return;
+    let ok=true;
+    ['code','name','email','phone'].forEach(n=>{const f=form[n];let bad=!f.value.trim();
+      if(n==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value.trim()))bad=true;
+      if(n==='phone'&&f.value.replace(/\D/g,'').length<9)bad=true;
+      f.classList.toggle('bad',bad); if(bad)ok=false;});
+    if(!ok){show('Заповніть послугу, ім\'я, email і телефон.','err');return;}
+    if(!form.consent.checked){show('Підтвердіть згоду на обробку даних.','err');return;}
+    const code=form.code.value, auto=(code==='C1'||code==='C2');
+    const data=new URLSearchParams({type:'order',code:code,qty:form.qty.value||'1',name:form.name.value.trim(),email:form.email.value.trim(),phone:form.phone.value.trim(),org:form.org.value.trim(),taxid:form.taxid.value.trim(),page:location.href});
+    btn.disabled=true; show('Надсилаємо…');
+    try{await fetch(FORM_ENDPOINT,{method:'POST',mode:'no-cors',body:data});
+      form.reset(); show(auto?'Готово! Рахунок прийде на ваш email протягом кількох хвилин.':'Дякуємо! Уточнимо обсяг і надішлемо рахунок протягом робочого дня.','ok');
     }catch(err){show('Не вдалося надіслати. Зателефонуйте нам, будь ласка.','err');}
     finally{btn.disabled=false;}
   });
